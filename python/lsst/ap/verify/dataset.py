@@ -77,6 +77,12 @@ class Dataset:
         pass
 
     @property
+    def name(self):
+        """The name of the ap_verify dataset (`str`, read-only).
+        """
+        return self._id
+
+    @property
     def datasetRoot(self):
         """The parent directory containing everything related to the
         ap_verify dataset (`str`, read-only).

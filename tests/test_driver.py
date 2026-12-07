@@ -123,6 +123,28 @@ class PipelineDriverTestSuiteGen3(DataTestCase):
         pipeline_driver.runApPipeGen3(self.workspace, skipArgs)
         mockPipe.assert_not_called()
 
+    def _getPipelineArgs(self, mockPipe):
+        """Get the command line of the pipetask call.
+        """
+        mockPipe.run.assert_called_once()
+        return mockPipe.run.call_args.args[0]
+
+    @patchApPipeGen3
+    def testrunApPipeGen3DatasetIdentifier(self, mockPipe, _mockDb):
+        """Test that runApPipeGen3 passes the dataset identifier to the
+        pipeline, and leaves the pipeline's own setting alone without one.
+        """
+        option = "parameters:sasquatch_dataset_identifier=ap_verify_testdata"
+        pipeline_driver.runApPipeGen3(self.workspace, self.apPipeArgs,
+                                      datasetIdentifier="ap_verify_testdata")
+        args = self._getPipelineArgs(mockPipe)
+        self.assertEqual(args[args.index(option) - 1], "--config")
+
+        mockPipe.reset_mock()
+        pipeline_driver.runApPipeGen3(self.workspace, self.apPipeArgs)
+        args = self._getPipelineArgs(mockPipe)
+        self.assertFalse([arg for arg in args if "sasquatch_dataset_identifier" in arg])
+
 
 class MemoryTester(lsst.utils.tests.MemoryTestCase):
     pass
