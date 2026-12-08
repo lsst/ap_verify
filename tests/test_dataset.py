@@ -49,6 +49,11 @@ class DatasetTestSuite(DataTestCase):
         # Required to match constructor call
         self.assertEqual(repr(self._testbed), "Dataset(" + repr(self.testDataset) + ")")
 
+    def testName(self):
+        """The name is the one the dataset was constructed with.
+        """
+        self.assertEqual(self._testbed.name, self.testDataset)
+
     def testBadDataset(self):
         """Verify that Dataset construction fails gracefully on nonexistent datasets.
         """

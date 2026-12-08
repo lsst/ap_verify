@@ -69,7 +69,7 @@ class ApPipeParser(argparse.ArgumentParser):
                                "even if one already exists.")
 
 
-def runApPipeGen3(workspace, parsedCmdLine, processes=1):
+def runApPipeGen3(workspace, parsedCmdLine, processes=1, datasetIdentifier=None):
     """Run `ap_pipe` on this object's dataset.
 
     Parameters
@@ -80,6 +80,9 @@ def runApPipeGen3(workspace, parsedCmdLine, processes=1):
         Command-line arguments, including all arguments supported by `ApPipeParser`.
     processes : `int`
         The number of processes with which to call the AP pipeline
+    datasetIdentifier : `str`, optional
+        The identifier to upload analysis_tools metrics to Sasquatch with. If
+        omitted, the pipeline's own setting is used.
 
     Returns
     -------
@@ -129,7 +132,7 @@ def runApPipeGen3(workspace, parsedCmdLine, processes=1):
         # for now and revisit once DM-26239 is done.
         pipelineArgs.extend(_getCollectionArguments(workspace, reuse=(not parsedCmdLine.clean_run)))
 
-    pipelineArgs.extend(_getConfigArgumentsGen3(workspace, parsedCmdLine))
+    pipelineArgs.extend(_getConfigArgumentsGen3(workspace, parsedCmdLine, datasetIdentifier))
     if parsedCmdLine.dataIds:
         for singleId in parsedCmdLine.dataIds:
             pipelineArgs.extend(["--data-query", singleId])
@@ -197,6 +200,30 @@ def _getPipelineFile(workspace, parsed):
             return os.path.join("${AP_VERIFY_DIR}", "pipelines", "ApVerify.yaml")
 
 
+def _getDatasetIdentifier(dataset, pipelineFile):
+    """Return the identifier to use when uploading this run's analysis_tools
+    metrics.
+
+    Parameters
+    ----------
+    dataset : `lsst.ap.verify.dataset.Dataset`
+        The dataset being processed.
+    pipelineFile : `str`
+        The location of the pipeline being run.
+
+    Returns
+    -------
+    identifier : `str`
+        The dataset name for the ``ApVerify.yaml`` pipeline. Other pipelines,
+        such as fake source injection, should use the dataset name followed by
+        the pipeline name.
+    """
+    pipelineName = os.path.splitext(os.path.basename(pipelineFile))[0]
+    if pipelineName == "ApVerify":
+        return dataset.name
+    return f"{dataset.name}_{pipelineName}"
+
+
 def _getApdbArguments(workspace, parsed):
     """Return the arguments for running apdb-cli create-sql on this workspace,
     as key-value pairs.
@@ -223,7 +250,7 @@ def _getApdbArguments(workspace, parsed):
     return args
 
 
-def _getConfigArgumentsGen3(workspace, parsed):
+def _getConfigArgumentsGen3(workspace, parsed, datasetIdentifier=None):
     """Return the config options for running the Gen 3 AP Pipeline on this
     workspace, as command-line arguments.
 
@@ -233,6 +260,8 @@ def _getConfigArgumentsGen3(workspace, parsed):
         A Workspace whose config directory may contain various configs.
     parsed : `argparse.Namespace`
         Command-line arguments, including all arguments supported by `ApPipeParser`.
+    datasetIdentifier : `str`, optional
+        The identifier to upload analysis_tools metrics to Sasquatch with.
 
     Returns
     -------
@@ -240,12 +269,15 @@ def _getConfigArgumentsGen3(workspace, parsed):
         Command-line arguments calling ``--config`` or ``--config-file``,
         following the conventions of `sys.argv`.
     """
-    return [
+    args = [
         # APDB config should have been stored in the workspace.
         "--config", "parameters:apdb_config=" + workspace.dbConfigLocation,
         # Put output alerts into the workspace.
         "--config", "associateApdb:alertPackager.alertWriteLocation=" + workspace.alertLocation,
     ]
+    if datasetIdentifier is not None:
+        args.extend(["--config", "parameters:sasquatch_dataset_identifier=" + datasetIdentifier])
+    return args
 
 
 def _getCollectionArguments(workspace, reuse):

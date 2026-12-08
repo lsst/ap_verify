@@ -38,7 +38,7 @@ import lsst.log
 
 from .dataset import Dataset
 from .ingestion import ingestDatasetGen3, IngestionParser
-from .pipeline_driver import ApPipeParser, runApPipeGen3, _getPipelineFile
+from .pipeline_driver import ApPipeParser, runApPipeGen3, _getDatasetIdentifier, _getPipelineFile
 from .workspace import WorkspaceGen3
 
 _LOG = logging.getLogger(__name__)
@@ -162,7 +162,8 @@ def runApVerify(cmdLine=None):
         extra=extra, processes=args.processes)
     log.info('Running pipeline...')
     # Gen 3 pipeline includes both AP and metrics
-    return runApPipeGen3(workspace, args, processes=args.processes)
+    return runApPipeGen3(workspace, args, processes=args.processes,
+                         datasetIdentifier=_getDatasetIdentifier(args.dataset, pipelineFile))
 
 
 def runIngestion(cmdLine=None):
