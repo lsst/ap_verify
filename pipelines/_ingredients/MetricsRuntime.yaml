@@ -229,6 +229,6 @@ tasks:
       connections.package: ap_pipe
       connections.metric: ApPipelineTime
       connections.labelStart: isr
-      connections.labelEnd: analyzeTrailedDiaSourceTable
+      connections.labelEnd: associateApdb
       targetStart: isr.run
-      targetEnd: analyzeTrailedDiaSourceTable.run
+      targetEnd: associateApdb.run
